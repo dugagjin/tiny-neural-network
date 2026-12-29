@@ -161,4 +161,52 @@ describe('Network', () => {
 
     expect(network.predict([0, 1])).toEqual(before);
   });
+
+  it('should scale inputs from the input range', () => {
+    const network = new Network([2, 3, 1], 0.1, [-1000, 1000]);
+    const reference = new Network([2, 3, 1]);
+    network['layers'].forEach((layer, i) =>
+      layer['neurons'].forEach((neuron, j) => {
+        neuron['weights'] = [
+          ...reference['layers'][i]!['neurons'][j]!['weights'],
+        ];
+      }),
+    );
+
+    network.train([-1000, 500], [1]);
+    reference.train([0, 0.75], [1]);
+
+    expect(network.predict([0, 1000])).toEqual(reference.predict([0.5, 1]));
+  });
+
+  it('should keep updating the first layer with large inputs', () => {
+    const network = new Network([2, 3, 1], 0.1, [0, 1000]);
+    const weights = () =>
+      network['layers'][0]!['neurons'].map((neuron) => neuron['weights']);
+    const before = weights();
+
+    network.train([1000, 1000], [1]);
+
+    weights().forEach((after, i) => expect(after).not.toEqual(before[i]));
+  });
+
+  it('should reject training inputs outside the input range', () => {
+    const network = new Network([2, 3, 1]);
+    const before = network.predict([0, 1]);
+
+    expect(() => network.train([0, 255], [1])).toThrow(
+      'Input must be between 0 and 1',
+    );
+    expect(() => network.train([-0.1, 1], [1])).toThrow(
+      'Input must be between 0 and 1',
+    );
+    expect(network.predict([0, 1])).toEqual(before);
+    expect(() => network.predict([0, 255])).not.toThrow();
+  });
+
+  it('should reject an invalid input range', () => {
+    expect(() => new Network([2, 1], 0.1, [1, 0])).toThrow('Input range');
+    expect(() => new Network([2, 1], 0.1, [1, 1])).toThrow('Input range');
+    expect(() => new Network([2, 1], 0.1, [0, NaN])).toThrow('Input range');
+  });
 });

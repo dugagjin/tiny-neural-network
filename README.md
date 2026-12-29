@@ -2,7 +2,7 @@
 
 [![Language grade: JavaScript](https://img.shields.io/lgtm/grade/javascript/g/dugagjin/tiny-neural-network.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/dugagjin/tiny-neural-network/context:javascript)
 
-Less than 2 kB gzipped !
+About 2 kB gzipped !
 
 ## installation
 
@@ -12,7 +12,14 @@ npm install --save tiny-neural-network
 
 ## examples
 
-The neural network works with values between 0 and 1.
+The neural network works with values between 0 and 1. If your inputs have another range, pass the lowest and highest value as third argument and they are scaled for you. The range applies to all inputs, so if some are much larger than others then scale them yourself first. `train` throws an error for inputs outside the range because large values stop the network from learning.
+
+```ts
+// 2 inputs between 0 and 255, for example pixels
+const neuralNetwork = new Network([2, 3, 1], 0.1, [0, 255]);
+```
+
+The outputs to learn must always be between 0 and 1.
 
 ### xor
 
@@ -113,7 +120,7 @@ console.table(
 );
 ```
 
-This should take 1-2 min to train in order to have an accuracy of about 80-85%.
+This should take 1-2 min to train in order to have an accuracy of about 85%.
 
 We can also do the inverse, make the network learn to write numbers (Node.JS only due pixel draw on terminal):
 
