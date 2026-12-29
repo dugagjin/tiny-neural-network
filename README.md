@@ -1,6 +1,6 @@
 # tiny neural network
 
-[![Language grade: JavaScript](https://img.shields.io/lgtm/grade/javascript/g/dugagjin/tiny-neural-network.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/dugagjin/tiny-neural-network/context:javascript)
+[![CI](https://github.com/dugagjin/tiny-neural-network/actions/workflows/ci.yml/badge.svg)](https://github.com/dugagjin/tiny-neural-network/actions/workflows/ci.yml)
 
 About 2 kB gzipped !
 
@@ -57,12 +57,49 @@ const table = xor.map(({ input, output }) => ({
 console.table(table);
 ```
 
-In this case, the more the network learns, the better the XOR prediction. This is because there is no unknown data to predict. In case you want to predict unknown data then more learning is not always better. Here is a an example that I have generated to demonstrate it:
+In this case, the more the network learns, the better the XOR prediction. This is because there is no unknown data to predict.
 
-![](http://image.noelshack.com/fichiers/2018/39/3/1537963119-webp-net-gifmaker.gif)
+### sine
 
-The goal was to learn the sine wave using 20 evenly spaced points. The GIF starts with 20 iterations and goes up to 20e6 with a increase of factor 10.
-The best prediction is at 20e4 iterations and the two last ones (20e5 and 20e6) are garbage.
+The goal is to learn a sine wave from only 20 evenly spaced points and then predict points that the network hasn't seen before:
+
+```ts
+// import the Neural Network
+import Network from 'tiny-neural-network';
+
+// create a network with 1 input, 1 output and 10 neurons in between
+// use a learning rate of 0.5 and inputs between 0 and 2π
+const maxIterations = 2e5;
+const period = 2 * Math.PI;
+const neuralNetwork = new Network([1, 10, 1], 0.5, [0, period]);
+
+// 20 evenly spaced points on the sine wave
+// sine goes from -1 to 1 but the outputs to learn must be between 0 and 1
+const points = Array.from({ length: 20 }, (_, i) => {
+  const x = (i * period) / 19;
+  return { input: [x], output: [(Math.sin(x) + 1) / 2] };
+});
+
+// training loop
+for (let i = 0; i < maxIterations; i++) {
+  const { input, output } = points[Math.floor(Math.random() * points.length)];
+  neuralNetwork.train(input, output);
+}
+
+// predict other points and convert the predictions back to values from -1 to 1
+const table = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5].map((x) => ({
+  x,
+  prediction: neuralNetwork.predict([x])[0] * 2 - 1,
+  expectation: Math.sin(x),
+}));
+console.table(table);
+```
+
+The more the network learns, the closer it gets to the sine wave:
+
+![Predictions of the network compared to the sine wave after 2,000, 20,000, 200,000 and 2,000,000 iterations](images/sine.png)
+
+More learning is not always better when predicting unknown data, especially when the data to learn from is noisy.
 
 ### mnist
 
