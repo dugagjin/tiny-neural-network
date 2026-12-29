@@ -50,3 +50,13 @@ test('Neuron update method adjusts weights correctly', () => {
   // Check if weights have been updated
   expect(neuron['weights']).not.toEqual(oldWeights);
 });
+
+test('Neuron starts with smaller weights when it has more inputs', () => {
+  const inputs = 3000;
+  const neuron = new Neuron(inputs, 0.1);
+  const limit = Math.sqrt(3 / inputs);
+
+  neuron['weights'].forEach((weight) =>
+    expect(Math.abs(weight)).toBeLessThanOrEqual(limit),
+  );
+});

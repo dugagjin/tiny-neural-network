@@ -10,6 +10,8 @@ export default class Neuron {
 
   /**
    * Create a neuron with random weights for each input.
+   * The more inputs, the smaller the weights. Otherwise the sum of many inputs
+   * is so large that the sigmoid is flat and the neuron barely learns.
    * @param inputs amount of inputs for the neuron
    * @param learningRate how fast it learns (default = 0.1)
    */
@@ -18,7 +20,11 @@ export default class Neuron {
     this.output = 0;
     this.error = 0;
     this.learningRate = learningRate;
-    this.weights = Array.from({ length: inputs }, () => Math.random() - 0.5);
+    const limit = Math.sqrt(3 / inputs);
+    this.weights = Array.from(
+      { length: inputs },
+      () => (Math.random() * 2 - 1) * limit,
+    );
   }
 
   /**
@@ -35,11 +41,12 @@ export default class Neuron {
   /**
    * Backpropagates the error.
    * @param error difference output and expected output
-   * @returns scalar product of weights and error
+   * @returns gradient of the error for each input (without the bias)
    */
   public backPropagation(error: number): number[] {
     this.error = error;
-    return this.weights.map((weight) => weight * error).slice(1);
+    const gradient = error * sigmoidDerivative(this.output);
+    return this.weights.map((weight) => weight * gradient).slice(1);
   }
 
   /**

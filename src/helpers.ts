@@ -22,6 +22,26 @@ function errorIfNotEqual<T>(...arrays: T[][]): void {
 }
 
 /**
+ * Checks that an array has the expected length and only has finite numbers.
+ * @param name name of the array to show in the error
+ * @param arr array of numbers
+ * @param length expected length of the array
+ */
+export function errorIfInvalid(
+  name: string,
+  arr: number[],
+  length: number,
+): void {
+  if (arr.length !== length) {
+    throw new Error(`${name} must have ${length} values, got ${arr.length}.`);
+  }
+  // Array.from so that holes in sparse arrays are checked too
+  if (!Array.from(arr).every(Number.isFinite)) {
+    throw new Error(`${name} must only have finite numbers.`);
+  }
+}
+
+/**
  * Add each element of two arrays.
  * @param arr1 array of numbers
  * @param arr2 array of numbers
