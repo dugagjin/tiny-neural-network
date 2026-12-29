@@ -35,11 +35,12 @@ export default class Neuron {
   /**
    * Backpropagates the error.
    * @param error difference output and expected output
-   * @returns scalar product of weights and error
+   * @returns gradient of the error for each input (without the bias)
    */
   public backPropagation(error: number): number[] {
     this.error = error;
-    return this.weights.map((weight) => weight * error).slice(1);
+    const gradient = error * sigmoidDerivative(this.output);
+    return this.weights.map((weight) => weight * gradient).slice(1);
   }
 
   /**

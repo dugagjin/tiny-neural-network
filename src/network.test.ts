@@ -76,4 +76,89 @@ describe('Network', () => {
     // Check that the networks with different learning rates produce different results
     expect(finalPrediction1).not.toEqual(finalPrediction2);
   });
+
+  it.each([[[2, 3, 1]], [[4, 8, 3]], [[4, 8, 8, 3]]])(
+    'should update weights along the numerical gradient for %j',
+    (size) => {
+      const learningRate = 0.1;
+      const step = 1e-5;
+      const network = new Network(size, learningRate);
+      const input = Array.from({ length: size[0]! }, (_, i) => (i + 1) / 5);
+      const expectation = Array.from({ length: size.at(-1)! }, (_, i) => i % 2);
+      const neurons = network['layers'].flatMap((layer) => layer['neurons']);
+      const loss = () =>
+        network
+          .predict(input)
+          .reduce((total, n, i) => total + (n - expectation[i]!) ** 2 / 2, 0);
+
+      const expected = neurons.map((neuron) => {
+        const weights = neuron['weights'];
+        const lossWith = (index: number, delta: number) => {
+          neuron['weights'] = weights.map((w, i) =>
+            i === index ? w + delta : w,
+          );
+          return loss();
+        };
+        const updated = weights.map((weight, i) => {
+          const above = lossWith(i, step);
+          const below = lossWith(i, -step);
+          return weight - (learningRate * (above - below)) / (2 * step);
+        });
+        neuron['weights'] = weights;
+        return updated;
+      });
+
+      network.train(input, expectation);
+
+      neurons.forEach((neuron, i) =>
+        neuron['weights'].forEach((weight, j) =>
+          expect(weight).toBeCloseTo(expected[i]![j]!, 8),
+        ),
+      );
+    },
+  );
+
+  it('should train on the given input whatever was predicted before', () => {
+    const network = new Network([2, 3, 1]);
+    const reference = new Network([2, 3, 1]);
+    network['layers'].forEach((layer, i) =>
+      layer['neurons'].forEach((neuron, j) => {
+        neuron['weights'] = [
+          ...reference['layers'][i]!['neurons'][j]!['weights'],
+        ];
+      }),
+    );
+
+    network.predict([1, 1]);
+    const prediction = network.train([0, 1], [1]);
+
+    expect(prediction).toEqual(reference.predict([0, 1]));
+    reference.learn(prediction, [1]);
+    expect(network.predict([1, 0])).toEqual(reference.predict([1, 0]));
+  });
+
+  it('should reject invalid values without changing the weights', () => {
+    const network = new Network([2, 3, 2]);
+    const before = network.predict([0, 1]);
+    const missing = undefined as unknown as number;
+
+    expect(() => network.predict([NaN, 1])).toThrow('Input must only have');
+    expect(() => network.predict([missing, 1])).toThrow('Input must only have');
+    expect(() => network.predict(new Array(2))).toThrow('Input must only have');
+    expect(() => network.predict([1])).toThrow('Input must have 2 values');
+    expect(() => network.train([0, 1], [1, Infinity])).toThrow(
+      'Expectation must only have',
+    );
+    expect(() => network.train([0, 1], [1])).toThrow(
+      'Expectation must have 2 values',
+    );
+    expect(() => network.learn([0.5], [1])).toThrow(
+      'Prediction must have 2 values',
+    );
+    expect(() => network.learn([NaN, 1], [1, 1])).toThrow(
+      'Prediction must only have',
+    );
+
+    expect(network.predict([0, 1])).toEqual(before);
+  });
 });
